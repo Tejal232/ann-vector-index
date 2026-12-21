@@ -1,0 +1,39 @@
+# Everything runs locally in Docker Compose. No cloud required.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env.example
+    volumes:
+      - ./data:/data
+    command: ["uvicorn", "ann_vector_index.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env.example
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: ["sh", "-c", "pip install -r requirements-dev.txt && python -m pytest -q"]
+    profiles: ["test"]
+
+  bench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./data:/data
+    command: ["python", "-m", "ann_vector_index.bench_cli", "--n", "5000", "--dim", "32", "--queries", "100"]
+    profiles: ["bench"]

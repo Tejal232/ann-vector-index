@@ -1,0 +1,28 @@
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Secrets / local env
+.env
+
+# Benchmark data + persisted indexes (large / machine-local)
+data/
+*.hdf5
+*.npy
+_tmp_persist/
+
+# Coverage
+.coverage
+htmlcov/
+coverage.xml
