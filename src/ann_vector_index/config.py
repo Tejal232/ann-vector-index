@@ -21,7 +21,7 @@ class Settings(BaseModel):
     log_level: str = Field(default="INFO")
 
     @classmethod
-    def from_env(cls, prefix: str = "ANNIDX_") -> "Settings":
+    def from_env(cls, prefix: str = "ANNIDX_") -> Settings:
         mapping = {
             "dim": int, "metric": str, "kind": str, "m": int,
             "ef_construction": int, "ef_search": int, "nlist": int,

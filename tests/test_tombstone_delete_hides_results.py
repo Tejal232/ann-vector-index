@@ -19,10 +19,10 @@ def test_deleted_id_disappears_from_topk():
     idx = _build()
     q = np.asarray(idx._engine._vectors[3], np.float32)[None, :]
     ids, _ = idx.search(q, 5)
-    assert 3 in set(int(x) for x in ids[0])
+    assert 3 in {int(x) for x in ids[0]}
     idx.delete([3])
     ids, _ = idx.search(q, 5)
-    assert 3 not in set(int(x) for x in ids[0])
+    assert 3 not in {int(x) for x in ids[0]}
 
 
 def test_delete_returns_count_of_newly_tombstoned():
@@ -40,4 +40,4 @@ def test_tombstone_survives_save_and_load(tmp_path):
     assert reloaded.tombstones.as_set() == {10, 11}
     q = idx._engine._vectors[10][None, :]
     ids, _ = reloaded.search(np.asarray(q, np.float32), 5)
-    assert 10 not in set(int(x) for x in ids[0]) and 11 not in set(int(x) for x in ids[0])
+    assert 10 not in {int(x) for x in ids[0]} and 11 not in {int(x) for x in ids[0]}

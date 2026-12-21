@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import numpy as np
-
-from ann_vector_index import BruteForceIndex, ground_truth, synthetic_clusters
-from ann_vector_index.errors import DimensionMismatchError
 import pytest
+
+from ann_vector_index import BruteForceIndex, synthetic_clusters
+from ann_vector_index.errors import DimensionMismatchError
 
 
 def test_bruteforce_matches_sklearn_exact_neighbours():

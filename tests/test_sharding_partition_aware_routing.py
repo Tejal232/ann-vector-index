@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ann_vector_index import ShardedIndex, synthetic_clusters, topk_recall, ground_truth
+from ann_vector_index import ShardedIndex, ground_truth, synthetic_clusters, topk_recall
 
 
 def test_routing_picks_nearest_shard_first():

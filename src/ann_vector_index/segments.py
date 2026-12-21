@@ -43,7 +43,7 @@ def build_engine(kind: str, dim: int, metric: str, vectors: np.ndarray, params: 
         eng.add(vectors)
 
         def _s(e, q, k):
-            return e.search(q, k, ef=params.get("ef", None))
+            return e.search(q, k, ef=params.get("ef"))
         return eng, _s
     if kind in ("ivf", "ivfpq"):
         eng = IVFIndex(dim, metric, nlist=params.get("nlist", 16), nprobe=params.get("nprobe", 4),
@@ -53,7 +53,7 @@ def build_engine(kind: str, dim: int, metric: str, vectors: np.ndarray, params: 
         eng.add(vectors)
 
         def _s(e, q, k):
-            return e.search(q, k, nprobe=params.get("nprobe", None))
+            return e.search(q, k, nprobe=params.get("nprobe"))
         return eng, _s
     if kind == "flat":
         eng = BruteForceIndex(dim, metric)
@@ -198,7 +198,7 @@ def _merge_topk(cand_ids: np.ndarray, cand_dist: np.ndarray, k: int, tomb: set[i
     out_dist = np.full((len(cand_ids), k), np.inf, np.float32)
     for row in range(len(cand_ids)):
         pairs = sorted(
-            [(float(d), int(i)) for i, d in zip(cand_ids[row], cand_dist[row]) if int(i) not in tomb],
+            [(float(d), int(i)) for i, d in zip(cand_ids[row], cand_dist[row], strict=False) if int(i) not in tomb],
             key=lambda t: t[0],
         )
         seen: set[int] = set()

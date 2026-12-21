@@ -4,11 +4,11 @@ the ADC distance approximates the true squared L2."""
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from ann_vector_index import ProductQuantizer, synthetic_clusters
 from ann_vector_index.distances import sq_l2_centroids
 from ann_vector_index.errors import InvalidParameterError
-import pytest
 
 
 def test_pq_rejects_indivisible_dim():

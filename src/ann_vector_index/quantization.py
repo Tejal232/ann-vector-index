@@ -75,7 +75,7 @@ class ProductQuantizer:
         self.codebooks = np.zeros((self.m, self.ksub, self.ds), np.float32)
         self.trained = False
 
-    def fit(self, x: np.ndarray) -> "ProductQuantizer":
+    def fit(self, x: np.ndarray) -> ProductQuantizer:
         x = np.asarray(x, np.float32)
         ksub = min(self.ksub, x.shape[0])
         self.effective_ksub = ksub
@@ -119,7 +119,7 @@ class ProductQuantizer:
         return {"codebooks": self.codebooks}
 
     @classmethod
-    def from_arrays(cls, blocks: dict[str, np.ndarray], dim: int, m: int, nbits: int = 8) -> "ProductQuantizer":
+    def from_arrays(cls, blocks: dict[str, np.ndarray], dim: int, m: int, nbits: int = 8) -> ProductQuantizer:
         obj = cls(dim=dim, m=m, nbits=nbits)
         obj.codebooks = np.asarray(blocks["codebooks"], np.float32)
         obj.effective_ksub = int(obj.codebooks.shape[1])

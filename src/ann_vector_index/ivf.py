@@ -57,7 +57,7 @@ class IVFIndex:
     def ids(self) -> np.ndarray:
         return np.arange(len(self), dtype=np.int64)
 
-    def fit(self, x: np.ndarray) -> "IVFIndex":
+    def fit(self, x: np.ndarray) -> IVFIndex:
         x = self.metric.prepare(np.asarray(x, np.float32))
         if x.ndim != 2 or x.shape[1] != self.dim:
             raise DimensionMismatchError(f"expected (n, {self.dim}), got {x.shape}")
@@ -97,7 +97,7 @@ class IVFIndex:
         out_dist = np.full((len(q), k), np.inf, np.float32)
         coarse = sq_l2_centroids(q, self.centroids)
         probes = np.argpartition(coarse, nprobe - 1, axis=1)[:, :nprobe]
-        for row, (qi, plist) in enumerate(zip(q, probes)):
+        for row, (qi, plist) in enumerate(zip(q, probes, strict=False)):
             cand: list[int] = []
             for cell in plist:
                 cand.extend(self._lists[int(cell)])
@@ -135,10 +135,10 @@ class IVFIndex:
         return int(b)
 
     def to_arrays(self) -> dict[str, np.ndarray]:
-        flat = np.concatenate([np.asarray(l, np.int64) for l in self._lists]) if len(self) else np.zeros(0, np.int64)
+        flat = np.concatenate([np.asarray(lbl, np.int64) for lbl in self._lists]) if len(self) else np.zeros(0, np.int64)
         indptr = np.zeros(self.nlist + 1, np.int64)
-        for i, l in enumerate(self._lists):
-            indptr[i + 1] = indptr[i] + len(l)
+        for i, lbl in enumerate(self._lists):
+            indptr[i + 1] = indptr[i] + len(lbl)
         out = {
             "centroids": self.centroids,
             "inv_indptr": indptr,

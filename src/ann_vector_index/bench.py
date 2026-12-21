@@ -75,8 +75,8 @@ def run_curve(
 ) -> list[BenchRow]:
     values = values or ([64, 128, 256] if param == "ef" else [4, 8, 16])
     base = base or {}
-    kw = dict(metric=metric, kind=kind)
-    kw.update({key: val for key, val in base.items()})
+    kw = {"metric": metric, "kind": kind}
+    kw.update(dict(base.items()))
     if param == "ef":
         kw["ef_construction"] = base.get("ef_construction", 100)
     idx = VectorIndex(dim=train.shape[1], **kw)
@@ -87,7 +87,7 @@ def run_curve(
         call_kw = {"ef": v} if param == "ef" else {"nprobe": v}
         pred, _ = idx.search(queries, k, **call_kw)
         recall = topk_recall(gt, pred, k)
-        mean_ms, p95 = measure_queries(lambda q, kk: idx.search(q, kk, **call_kw), queries, k)
+        mean_ms, p95 = measure_queries(lambda q, kk, _kw=call_kw: idx.search(q, kk, **_kw), queries, k)
         rows.append(BenchRow(kind, param, int(v), recall, mean_ms, p95, mem))
     return rows
 
@@ -105,9 +105,9 @@ def faiss_curve(train, queries, gt, *, k=10, metric="l2", values=None):
         index.hnsw.efConstruction = 100
         index.hnsw.efSearch = ef
         index.add(xb)
-        _, I = index.search(np.ascontiguousarray(queries, np.float32), k)
-        mean_ms, p95 = measure_queries(lambda q, kk: index.search(np.ascontiguousarray(q, np.float32), kk), queries, k)
-        rows.append(BenchRow("faiss-hnsw", "ef", int(ef), topk_recall(gt, I, k), mean_ms, p95, index.ntotal * d * 4))
+        _, hit_ids = index.search(np.ascontiguousarray(queries, np.float32), k)
+        mean_ms, p95 = measure_queries(lambda q, kk, _ix=index: _ix.search(np.ascontiguousarray(q, np.float32), kk), queries, k)
+        rows.append(BenchRow("faiss-hnsw", "ef", int(ef), topk_recall(gt, hit_ids, k), mean_ms, p95, index.ntotal * d * 4))
     return rows
 
 

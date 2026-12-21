@@ -60,7 +60,7 @@ class ShardedIndex:
         self.shards: list[SealedSegment] = []
         self.built = False
 
-    def build(self, vectors: np.ndarray, ids: np.ndarray | None = None) -> "ShardedIndex":
+    def build(self, vectors: np.ndarray, ids: np.ndarray | None = None) -> ShardedIndex:
         x = np.asarray(vectors, np.float32)
         if x.ndim != 2 or x.shape[1] != self.dim:
             raise InvalidParameterError(f"expected (n, {self.dim}), got {x.shape}")
@@ -101,7 +101,7 @@ class ShardedIndex:
                 cand_dist.append(dist)
         if not cand_ids:
             return np.full((k,), -1, np.int64), np.full((k,), np.inf, np.float32)
-        merged = sorted(zip(np.concatenate(cand_dist), np.concatenate(cand_ids)))
+        merged = sorted(zip(np.concatenate(cand_dist), np.concatenate(cand_ids), strict=False))
         out_ids = [int(i) for _, i in merged[:k]]
         out_dist = [float(d) for d, _ in merged[:k]]
         pad = k - len(out_ids)

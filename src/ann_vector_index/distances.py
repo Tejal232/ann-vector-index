@@ -7,14 +7,14 @@ with NumPy so the whole test suite runs without torch/faiss installed.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 import numpy as np
 
 Array = np.ndarray
 
 
-class MetricName(str, Enum):
+class MetricName(StrEnum):
     L2 = "l2"
     COSINE = "cosine"
     DOT = "dot"

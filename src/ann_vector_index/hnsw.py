@@ -120,7 +120,7 @@ class HNSWIndex:
             return
         # shrink: keep the most "relative-nearest" neighbours to node a
         q = self._vectors[a]
-        scored = [(float(d), int(i)) for d, i in zip(self._node_dists(q, merged, float(self._sqn[a])), merged)]
+        scored = [(float(d), int(i)) for d, i in zip(self._node_dists(q, merged, float(self._sqn[a])), merged, strict=False)]
         kept = self._select_neighbours_heuristic(q, scored, m_max)
         edges[layer] = np.asarray(kept, np.int32)
 
@@ -178,7 +178,7 @@ class HNSWIndex:
         qnorm = float(np.dot(q, q))
         visited = set(seeds)
         d0 = self._node_dists(q, seeds, qnorm)
-        candidates = [(float(d), int(e)) for d, e in zip(d0, seeds)]
+        candidates = [(float(d), int(e)) for d, e in zip(d0, seeds, strict=False)]
         heapq.heapify(candidates)
         results = [(-d, e) for d, e in candidates]
         heapq.heapify(results)
@@ -190,7 +190,7 @@ class HNSWIndex:
             if not nbrs:
                 continue
             visited.update(nbrs)
-            for nb, d_nb in zip(nbrs, self._node_dists(q, nbrs, qnorm)):
+            for nb, d_nb in zip(nbrs, self._node_dists(q, nbrs, qnorm), strict=False):
                 d_nb = float(d_nb)
                 if len(results) < ef or d_nb < -results[0][0]:
                     heapq.heappush(candidates, (d_nb, nb))
@@ -215,7 +215,7 @@ class HNSWIndex:
     ) -> tuple[np.ndarray, np.ndarray]:
         q = self.metric.prepare(np.asarray(query, np.float32))
         ef = max(int(ef or self.ef_search), int(k))
-        exclude_set = set(int(x) for x in np.atleast_1d(exclude).tolist()) if exclude is not None else None
+        exclude_set = {int(x) for x in np.atleast_1d(exclude).tolist()} if exclude is not None else None
         ids = np.zeros((len(q), max(k, 0)), np.int64)
         dist = np.zeros((len(q), max(k, 0)), np.float32)
         if self._entry < 0 or k <= 0:
@@ -278,7 +278,7 @@ class HNSWIndex:
     def from_arrays(
         cls, blocks: dict[str, np.ndarray], dim: int, metric: str = "l2",
         m: int = 16, ef_search: int = 64, seed: int = 0,
-    ) -> "HNSWIndex":
+    ) -> HNSWIndex:
         obj = cls(dim=dim, metric=metric, m=m, ef_search=ef_search, seed=seed)
         obj._vectors = np.asarray(blocks["vectors"], np.float32)
         obj._sqn = np.einsum("ij,ij->i", obj._vectors, obj._vectors).astype(np.float32)

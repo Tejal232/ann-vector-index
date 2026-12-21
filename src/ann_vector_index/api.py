@@ -11,6 +11,7 @@ import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
+from . import __version__
 from .config import Settings
 from .schemas import (
     AddRequest,
@@ -18,13 +19,12 @@ from .schemas import (
     DeleteRequest,
     DeleteResponse,
     HealthResponse,
+    Hit,
     SearchRequest,
     SearchResponse,
     StatsResponse,
-    Hit,
 )
 from .segments import SegmentedVectorIndex
-from . import __version__
 
 
 def create_app(index: SegmentedVectorIndex | None = None, settings: Settings | None = None) -> FastAPI:
@@ -61,7 +61,7 @@ def create_app(index: SegmentedVectorIndex | None = None, settings: Settings | N
         ids, dist = app.state.index.search(q, req.k)
         hits = [
             Hit(id=int(i), distance=float(d))
-            for i, d in zip(ids[0], dist[0])
+            for i, d in zip(ids[0], dist[0], strict=False)
             if i >= 0 and np.isfinite(d)
         ]
         return SearchResponse(hits=hits)

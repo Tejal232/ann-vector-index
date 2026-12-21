@@ -3,9 +3,7 @@ scanning every cell reproduces exact search."""
 
 from __future__ import annotations
 
-import numpy as np
-
-from ann_vector_index import VectorIndex, synthetic_clusters, topk_recall, ground_truth
+from ann_vector_index import VectorIndex, ground_truth, synthetic_clusters, topk_recall
 
 
 def test_ivfflat_full_nprobe_reproduces_exact_search():

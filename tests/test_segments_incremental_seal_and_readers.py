@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import threading
 
-import numpy as np
-
 from ann_vector_index import SegmentedVectorIndex, synthetic_clusters
 
 
@@ -78,4 +76,4 @@ def test_hnsw_segment_seal_end_to_end():
                                params={"m": 6, "ef_construction": 30, "ef_search": 40})
     ids = idx.add(train)
     res, _ = idx.search(train[0:1], 1)
-    assert res[0][0] in set(int(x) for x in ids)
+    assert res[0][0] in {int(x) for x in ids}

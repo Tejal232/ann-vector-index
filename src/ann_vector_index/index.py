@@ -14,7 +14,6 @@ from __future__ import annotations
 import numpy as np
 
 from .bruteforce import BruteForceIndex
-from .distances import get_metric
 from .errors import InvalidParameterError
 from .hnsw import HNSWIndex
 from .ivf import IVFIndex
@@ -44,8 +43,8 @@ class VectorIndex:
         self.dim = int(dim)
         self.metric = metric
         self.kind = kind
-        self.cfg = dict(m=m, ef_construction=ef_construction, ef_search=ef_search,
-                        nlist=nlist, nprobe=nprobe, store_raw=store_raw, seed=seed)
+        self.cfg = {"m": m, "ef_construction": ef_construction, "ef_search": ef_search,
+                        "nlist": nlist, "nprobe": nprobe, "store_raw": store_raw, "seed": seed}
         self._engine = self._new_engine()
         self.ext_ids = np.zeros(0, np.int64)  # internal index -> external id
         self.tombstones = Tombstones()
@@ -75,10 +74,13 @@ class VectorIndex:
         if isinstance(self._engine, IVFIndex) and not self._engine.built:
             self._engine.fit(arr)
             self._engine.add(arr)
+        # ext_ids is positional, so engine-internal ids must line up 1:1 with them.
+        if len(internal) != len(ids):
+            raise ValueError(f"engine returned {len(internal)} ids for {len(ids)} vectors")
         self.ext_ids = np.concatenate([self.ext_ids, ids])
         return ids
 
-    def build(self, vectors: np.ndarray, ids: np.ndarray | None = None) -> "VectorIndex":
+    def build(self, vectors: np.ndarray, ids: np.ndarray | None = None) -> VectorIndex:
         if isinstance(self._engine, IVFIndex):
             self._engine.fit(vectors)
         self.add(vectors, ids)
@@ -100,7 +102,7 @@ class VectorIndex:
         out_dist = np.full((len(q), k), np.inf, np.float32)
         for row in range(len(q)):
             ext = self.ext_ids[iids[row]]
-            kept = [(float(d), int(e)) for e, d in zip(ext, dist[row]) if int(e) not in tomb and e >= 0]
+            kept = [(float(d), int(e)) for e, d in zip(ext, dist[row], strict=False) if int(e) not in tomb and e >= 0]
             kept.sort(key=lambda t: t[0])
             kept = kept[:k]
             n = len(kept)
@@ -127,7 +129,7 @@ class VectorIndex:
         save_index(path, self._arrays(), meta, mmap_threshold_bytes=mmap_threshold_bytes)
 
     @classmethod
-    def load(cls, path, *, use_mmap: bool = True) -> "VectorIndex":
+    def load(cls, path, *, use_mmap: bool = True) -> VectorIndex:
         arrays, meta = load_index(path, use_mmap=use_mmap)
         obj = cls(dim=meta["dim"], metric=meta["metric"], kind=meta["kind"], **meta["cfg"])
         obj._rebuild_engine(arrays, meta)
@@ -168,8 +170,8 @@ def topk_recall(gt_ids: np.ndarray, pred_ids: np.ndarray, k: int) -> float:
     pred = np.asarray(pred_ids)
     hits = 0
     total = 0
-    for g, p in zip(gt, pred):
-        gk = set(int(x) for x in g[:k] if x >= 0)
+    for g, p in zip(gt, pred, strict=False):
+        gk = {int(x) for x in g[:k] if x >= 0}
         pk = [int(x) for x in p[:k] if x >= 0]
         hits += len(gk & set(pk))
         total += len(gk)
