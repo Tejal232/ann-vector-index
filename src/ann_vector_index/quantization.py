@@ -116,7 +116,13 @@ class ProductQuantizer:
         return gathered.sum(axis=1, dtype=np.float32)
 
     def to_arrays(self) -> dict[str, np.ndarray]:
-        return {"codebooks": self.codebooks}
+        """Serialise only the trained centroid rows.
+
+        ``fit`` allocates ``ksub`` rows but fills ``effective_ksub`` of them, and the
+        unused rows stay all-zero. Persisting them lets a reload encode a vector onto a
+        placeholder centroid, which reports an exact-match distance of 0.
+        """
+        return {"codebooks": self.codebooks[:, : self.effective_ksub]}
 
     @classmethod
     def from_arrays(cls, blocks: dict[str, np.ndarray], dim: int, m: int, nbits: int = 8) -> ProductQuantizer:

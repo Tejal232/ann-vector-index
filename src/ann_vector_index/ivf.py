@@ -148,5 +148,7 @@ class IVFIndex:
             "meta": np.asarray([int(self.use_pq), self.m, int(self.nlist)], np.int64),
         }
         if self.pq is not None:
-            out["pq_codebooks"] = self.pq.codebooks
+            # Trained rows only: saving the zero-filled tail would let a reloaded
+            # quantizer encode vectors onto placeholder centroids at distance 0.
+            out["pq_codebooks"] = self.pq.codebooks[:, : self.pq.effective_ksub]
         return out
