@@ -58,7 +58,7 @@ def create_app(index: SegmentedVectorIndex | None = None, settings: Settings | N
         q = np.asarray(req.query, np.float32)
         if q.shape[0] != app.state.settings.dim:
             raise HTTPException(400, "query dim mismatch")
-        ids, dist = app.state.index.search(q, req.k)
+        ids, dist = app.state.index.search(q, req.k, ef=req.ef, nprobe=req.nprobe)
         hits = [
             Hit(id=int(i), distance=float(d))
             for i, d in zip(ids[0], dist[0], strict=False)

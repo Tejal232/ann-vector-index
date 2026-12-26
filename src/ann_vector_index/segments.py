@@ -34,7 +34,8 @@ from .tombstones import Tombstones
 
 def build_engine(kind: str, dim: int, metric: str, vectors: np.ndarray, params: dict):
     """Return ``(engine, search_fn)`` for a sealed segment. search_fn takes
-    (engine, query[nq,dim], k) -> (internal_ids, dist)."""
+    (engine, query[nq,dim], k, ef=, nprobe=) -> (internal_ids, dist). A per-query
+    dial wins over the segment's build-time default; `None` means "use default"."""
     kind = kind.lower()
     if kind == "hnsw":
         eng = HNSWIndex(dim, metric, m=params.get("m", 16),
@@ -42,8 +43,8 @@ def build_engine(kind: str, dim: int, metric: str, vectors: np.ndarray, params: 
                         ef_search=params.get("ef_search", 64), seed=params.get("seed", 0))
         eng.add(vectors)
 
-        def _s(e, q, k):
-            return e.search(q, k, ef=params.get("ef"))
+        def _s(e, q, k, ef=None, **_ignored):
+            return e.search(q, k, ef=ef if ef is not None else params.get("ef"))
         return eng, _s
     if kind in ("ivf", "ivfpq"):
         eng = IVFIndex(dim, metric, nlist=params.get("nlist", 16), nprobe=params.get("nprobe", 4),
@@ -52,14 +53,14 @@ def build_engine(kind: str, dim: int, metric: str, vectors: np.ndarray, params: 
         eng.fit(vectors)
         eng.add(vectors)
 
-        def _s(e, q, k):
-            return e.search(q, k, nprobe=params.get("nprobe"))
+        def _s(e, q, k, nprobe=None, **_ignored):
+            return e.search(q, k, nprobe=nprobe if nprobe is not None else params.get("nprobe"))
         return eng, _s
     if kind == "flat":
         eng = BruteForceIndex(dim, metric)
         eng.add(vectors)
 
-        def _s(e, q, k):
+        def _s(e, q, k, **_ignored):
             return e.search(q, k)
         return eng, _s
     raise InvalidParameterError(f"unknown engine kind: {kind}")
@@ -73,8 +74,8 @@ class SealedSegment:
         self.search_fn = search_fn
         self.ext_ids = ext_ids  # internal index -> external id
 
-    def search(self, q: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
-        iids, dist = self.search_fn(self.engine, q, k)
+    def search(self, q: np.ndarray, k: int, **dial) -> tuple[np.ndarray, np.ndarray]:
+        iids, dist = self.search_fn(self.engine, q, k, **dial)
         return self.ext_ids[iids], dist
 
     def size(self) -> int:
@@ -146,7 +147,10 @@ class SegmentedVectorIndex:
         return self.tombstones.add(ids)
 
     # ---- read path --------------------------------------------------------
-    def search(self, query: np.ndarray, k: int = 10) -> tuple[np.ndarray, np.ndarray]:
+    def search(self, query: np.ndarray, k: int = 10,
+               ef: int | None = None, nprobe: int | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """`ef`/`nprobe` widen or narrow the sealed segments' beam. The growing
+        buffer is scanned exactly, so no dial changes what it can return."""
         q = np.asarray(query, np.float32)
         if q.ndim == 1:
             q = q.reshape(1, -1)
@@ -159,7 +163,7 @@ class SegmentedVectorIndex:
         all_ids: list[np.ndarray] = []
         all_dist: list[np.ndarray] = []
         for seg in sealed:
-            ids, dist = seg.search(q, fetched)
+            ids, dist = seg.search(q, fetched, ef=ef, nprobe=nprobe)
             all_ids.append(np.atleast_2d(ids))
             all_dist.append(np.atleast_2d(dist))
         if grow_ids:
